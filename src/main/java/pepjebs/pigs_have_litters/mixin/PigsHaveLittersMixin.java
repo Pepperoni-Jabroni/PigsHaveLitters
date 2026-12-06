@@ -1,11 +1,11 @@
 package pepjebs.pigs_have_litters.mixin;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.passive.PigEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -14,23 +14,23 @@ import pepjebs.pigs_have_litters.PigsHaveLittersMod;
 
 import java.util.Random;
 
-@Mixin(PigEntity.class)
-public abstract class PigsHaveLittersMixin extends AnimalEntity {
+@Mixin(Pig.class)
+public abstract class PigsHaveLittersMixin extends Animal {
 
     @Override
-    public void breed(ServerWorld world, AnimalEntity other) {
-        super.breed(world, other);
+    public void spawnChildFromBreeding(ServerLevel level, Animal other) {
+        super.spawnChildFromBreeding(level, other);
         for (int i = 0; i < getPigletSpawnCount(); i++) {
-            PassiveEntity passiveEntity = this.createChild(world, other);
-            if (passiveEntity == null) return;
-            passiveEntity.setBaby(true);
-            passiveEntity.refreshPositionAndAngles(this.getX(), this.getY(), this.getZ(), 0.0F, 0.0F);
-            world.spawnEntityAndPassengers(passiveEntity);
+            AgeableMob piglet = this.getBreedOffspring(level, other);
+            if (piglet == null) return;
+            piglet.setBaby(true);
+            piglet.snapTo(this.getX(), this.getY(), this.getZ(), 0.0F, 0.0F);
+            level.addFreshEntityWithPassengers(piglet);
         }
     }
 
     @Shadow @Nullable @Override
-    public PigEntity createChild(ServerWorld world, PassiveEntity entity) { return null; }
+    public Pig getBreedOffspring(ServerLevel level, AgeableMob partner) { return null; }
 
     @Unique
     private int getPigletSpawnCount() {
@@ -57,8 +57,8 @@ public abstract class PigsHaveLittersMixin extends AnimalEntity {
     }
 
     // Dummy methods below
-    protected PigsHaveLittersMixin(EntityType<? extends AnimalEntity> entityType, World world) {
-        super(entityType, world);
+    protected PigsHaveLittersMixin(EntityType<? extends Animal> entityType, Level level) {
+        super(entityType, level);
     }
 
 }
